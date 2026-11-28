@@ -125,6 +125,8 @@ Ctrl+T opens a new tab. Ctrl+Shift+T restores and selects the most recently clos
 
 Ctrl+N and Ctrl+Shift+N open normal and private windows. The new window starts with one new tab and keeps the existing main-window restore snapshot. Ctrl+W closes the selected tab and Ctrl+Shift+W closes its window. Ctrl+Tab or Ctrl+PgDn selects the next tab. Ctrl+Shift+Tab or Ctrl+PgUp selects the previous tab. Ctrl+1 through Ctrl+8 select by visual order and Ctrl+9 selects the last tab.
 
+Wheel input on the tab strip moves one tab per detent in visual order. Smooth scrolling accumulates partial steps during a gesture. A larger event selects the destination tab directly, up to the first or last tab.
+
 Ctrl+L, Alt+D and F6 select the address. Alt+Left and Alt+Right navigate history. Ctrl+H opens history, Ctrl+J opens downloads and Ctrl+Shift+O opens bookmarks. Ctrl+D opens the current-page bookmark editor and Ctrl+Shift+B cycles bookmark-bar visibility. F11 toggles browser fullscreen. Ctrl+Plus or Ctrl+Equals, Ctrl+Minus and Ctrl+0 adjust or reset the current tab's page zoom through Gecko. PDF documents keep the reader's own zoom commands.
 
 When selected text is a complete web address, the context menu offers “Open in new tab” (“在新标签页中打开”) alongside copy and selection search. Runtime owns recognition and the saved full target; Platform owns the label and positions the new tab immediately to its source tab’s right. Invalid selections and passwords omit the action, and real links do not acquire a duplicate row. Desktop content, trusted product text surfaces and Android selection menus use the same recognition policy. Android projects touch selection through its ordinary context-menu sheet and executes the existing engine action token.

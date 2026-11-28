@@ -424,8 +424,7 @@ async function initialize() {
   let addressComposing = false;
   let ordinarySuggestions = null;
   let tabWheelDelta = 0;
-  let tabWheelResetTimer = null;
-  let lastTabWheelSwitch = 0;
+  let lastTabWheelTime = 0;
   let draggedTabRecord = null;
   let tabDropTarget = null;
   let tabDropBefore = false;
@@ -3264,11 +3263,12 @@ async function initialize() {
       ) {
         return;
       }
-      const rawDelta =
-        Math.abs(event.deltaY) >= Math.abs(event.deltaX)
-          ? event.deltaY
-          : event.deltaX;
-      if (!rawDelta) {
+      // Gecko reports a native wheel detent as 120 and maps pixel deltas
+      // to the same scale. Negate its legacy sign to advance with scrolling.
+      const deltaX = -event.wheelDeltaX;
+      const deltaY = -event.wheelDeltaY;
+      const delta = Math.abs(deltaY) >= Math.abs(deltaX) ? deltaY : deltaX;
+      if (!delta) {
         return;
       }
       event.preventDefault();
@@ -4874,7 +4874,6 @@ async function initialize() {
       clearTimeout(clearSiteDataTimer);
       clearTimeout(clearPasswordsTimer);
       clearTimeout(fullscreenHintTimer);
-      clearTimeout(tabWheelResetTimer);
       if (downloadsRenderFrame) window.cancelAnimationFrame(downloadsRenderFrame);
       if (downloadsSeenFrame) window.cancelAnimationFrame(downloadsSeenFrame);
       downloadsVisibilityObserver.disconnect();

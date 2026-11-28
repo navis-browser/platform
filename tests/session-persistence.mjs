@@ -61,7 +61,7 @@ function fixture({ privateMode = false, initialContentWindow = false, openedByPl
     findInPage: { sync() {}, forget() {}, select() {} }, pageTranslation: { sync() {}, forget() {}, select() {} }, records, activeRecord: order[1], closingWindow: false,
     privateMode, initialContentWindow, openedByPlatform, restoringSessions: false,
     sessionPersistenceTimer: null, clearSiteDataTimer: null, clearPasswordsTimer: null,
-    fullscreenHintTimer: null, tabWheelResetTimer: null, downloadsRenderFrame: 0, downloadsSeenFrame: 0,
+    fullscreenHintTimer: null, downloadsRenderFrame: 0, downloadsSeenFrame: 0,
     extensionActionRenderFrame: 0, appearanceDelegate: {}, tabHoverRecord: null,
     clearTimeout() {}, setTimeout() { return 1; },
     downloadsVisibilityObserver: { disconnect() {} },
