@@ -3090,7 +3090,8 @@ async function initialize() {
         } else if (command === "tab-reload") {
           if (!restoreQueue.load(record.session)) record.session.reload();
         } else if (command === "tab-duplicate") {
-          createSession(restoreQueue.pendingURL(record.session) ?? record.session.state.url);
+          const url = restoreQueue.pendingURL(record.session) ?? record.session.state.url;
+          createSessionAfter(url, record);
         } else if (command === "tab-mute" || command === "tab-unmute") {
           record.session.setAudioMuted(command === "tab-mute");
         } else if (command === "tab-close") {
@@ -3272,29 +3273,21 @@ async function initialize() {
         return;
       }
       event.preventDefault();
-      let deltaScale = 1;
-      if (event.deltaMode === 1) {
-        deltaScale = 16;
-      } else if (event.deltaMode === 2) {
-        deltaScale = 96;
-      }
-      tabWheelDelta += rawDelta * deltaScale;
-      clearTimeout(tabWheelResetTimer);
-      tabWheelResetTimer = setTimeout(() => {
+      if (event.timeStamp - lastTabWheelTime > 180 || Math.sign(tabWheelDelta) !== Math.sign(delta)) {
         tabWheelDelta = 0;
-        tabWheelResetTimer = null;
-      }, 180);
-      const now = performance.now();
-      if (Math.abs(tabWheelDelta) < 40 || now - lastTabWheelSwitch < 90) {
+      }
+      lastTabWheelTime = event.timeStamp;
+      const deltaPerTab = 120;
+      tabWheelDelta += delta;
+      const steps = Math.trunc(tabWheelDelta / deltaPerTab);
+      tabWheelDelta %= deltaPerTab;
+      if (!steps) {
         return;
       }
-      const direction = Math.sign(tabWheelDelta);
-      tabWheelDelta = 0;
-      lastTabWheelSwitch = now;
       const orderedRecords = orderedSessionRecords();
       const currentIndex = orderedRecords.indexOf(activeRecord);
-      const nextIndex = currentIndex + direction;
-      if (nextIndex >= 0 && nextIndex < orderedRecords.length) {
+      const nextIndex = Math.min(orderedRecords.length - 1, Math.max(0, currentIndex + steps));
+      if (currentIndex >= 0 && nextIndex !== currentIndex) {
         selectSession(orderedRecords[nextIndex], { focusContent: true });
       }
     },
@@ -4032,14 +4025,15 @@ async function initialize() {
         },
       ],
       onSelect: (command) => {
+        const hasLiveSource = sourceRecord &&
+          records.get(sourceRecord.session.id) === sourceRecord &&
+          sourceRecord.session.state.navigationId === sourceNavigationId;
         if (command === "product-copy") {
           runtime.copyText(selectedText);
-        } else if (command === "open-selection-new-tab" && selectionUrl && sourceRecord &&
-            records.get(sourceRecord.session.id) === sourceRecord &&
-            sourceRecord.session.state.navigationId === sourceNavigationId) {
+        } else if (command === "open-selection-new-tab" && selectionUrl && hasLiveSource) {
           runtime.openSelectedText(sourceRecord.session, selectionUrl);
-        } else if (command === "search-selection" && canSearch && activeRecord) {
-          runtime.searchSelectedText(activeRecord.session, selectedText, searchProvider.id);
+        } else if (command === "search-selection" && canSearch && hasLiveSource) {
+          runtime.searchSelectedText(sourceRecord.session, selectedText, searchProvider.id);
         } else if (command === "product-select-all") {
           if (textControl) {
             textControl.focus();
@@ -4060,15 +4054,22 @@ async function initialize() {
   window.addEventListener("focus", scheduleDownloadsRender);
   document.addEventListener("visibilitychange", scheduleDownloadsRender);
 
-  const openNewTab = (afterRecord = null) => {
+  const createSessionAfter = (uri, afterRecord) => {
     if (afterRecord && records.get(afterRecord.session.id) !== afterRecord) {
-      return;
+      return null;
     }
-    const record = createSession(DEFAULT_URI, { activate: !afterRecord });
+    const record = createSession(uri, { activate: !afterRecord });
     if (afterRecord) {
       sessionTabs.insertBefore(record.tab, afterRecord.tab.nextSibling);
       synchronizeSessionOrder();
       selectSession(record);
+    }
+    return record;
+  };
+
+  const openNewTab = (afterRecord = null) => {
+    if (!createSessionAfter(DEFAULT_URI, afterRecord)) {
+      return;
     }
     address.focus();
     address.select();

@@ -12,10 +12,11 @@ const section = (first, last) => {
 };
 
 function fixture() {
-  const records = new Map(), tabs = [], saved = [], focus = [];
+  const records = new Map(), pendingURLs = new Map(), tabs = [], saved = [], focus = [], opened = [];
   let menu = null, selected = "C", serial = 0;
   function add(id) {
-    const record = { session: { id, state: { crashed: false, audio: { audible: false, muted: false } } }, tab: {} };
+    const state = { url: `https://example.com/${id}`, crashed: false, audio: { audible: false, muted: false } };
+    const record = { session: { id, state }, tab: {} };
     Object.defineProperty(record.tab, "nextSibling", { get: () => tabs[tabs.indexOf(record.tab) + 1] ?? null });
     records.set(id, record); tabs.push(record.tab);
     return record;
@@ -33,6 +34,7 @@ function fixture() {
   const context = vm.createContext({
     DEFAULT_URI: "navis://newtab/", records,
     closingWindow: false, runtime: {closed: false},
+    restoreQueue: { pendingURL: session => pendingURLs.get(session) },
     orderedSessionRecords: () => [...records.values()],
     synchronizeSessionOrder,
     sessionTabs: { insertBefore(tab, before) {
@@ -42,7 +44,7 @@ function fixture() {
       assert.ok(index >= 0); tabs.splice(index, 0, tab);
     } },
     createSession(uri = "navis://newtab/", { activate = true } = {}) {
-      assert.equal(uri, "navis://newtab/");
+      opened.push(uri);
       const record = add("N" + ++serial);
       if (activate) select(record);
       return record;
@@ -57,14 +59,18 @@ function fixture() {
     saved.push({ order: [...records.keys()], selected });
   }
   vm.runInContext(section("  const showTabContextMenu =", "  const showOmniboxContextMenu =") +
-    section("  const openNewTab =", "  transientSurfaceForPath =") +
+    section("  const createSessionAfter =", "  transientSurfaceForPath =") +
     "globalThis.actions = { showTabContextMenu, openNewTab };", context);
   return {
-    originals, saved, focus,
+    originals, saved, focus, opened,
     menu(record) { context.actions.showTabContextMenu(record, { clientX: 150, clientY: 16 }); },
-    execute() { assert.ok(menu.items.some(item => item.id === "tab-new" && item.enabled)); menu.onSelect("tab-new"); },
+    execute(command = "tab-new") {
+      assert.ok(menu.items.some(item => item.id === command && item.enabled));
+      menu.onSelect(command);
+    },
     open: () => context.actions.openNewTab(),
     order: () => [...records.keys()], selected: () => selected,
+    defer(record, url) { pendingURLs.set(record.session, url); },
     remove(record) { records.delete(record.session.id); tabs.splice(tabs.indexOf(record.tab), 1); },
     reorder(order) { tabs.splice(0, tabs.length, ...order.map(record => record.tab)); synchronizeSessionOrder(); },
   };
@@ -79,7 +85,35 @@ test("context New tab inserts after the clicked first, middle or final tab and s
     assert.equal(f.selected(), "N1");
     assert.deepEqual(f.saved.at(-1), { order: expected, selected: "N1" });
     assert.deepEqual(f.focus, ["focus", "select"]);
+    assert.deepEqual(f.opened, ["navis://newtab/"]);
   }
+});
+
+test("Duplicate tab opens the clicked tab's URL immediately after its visual position", () => {
+  for (let index = 0; index < 3; index++) {
+    const f = fixture();
+    const source = f.originals[index];
+    f.menu(source);
+    f.execute("tab-duplicate");
+    const expected = ["A", "B", "C"];
+    expected.splice(index + 1, 0, "N1");
+    assert.deepEqual(f.order(), expected);
+    assert.equal(f.selected(), "N1");
+    assert.deepEqual(f.saved.at(-1), { order: expected, selected: "N1" });
+    assert.deepEqual(f.opened, [source.session.state.url]);
+    assert.deepEqual(f.focus, []);
+  }
+});
+
+test("Duplicate tab uses the source's current position and pending URL after tab reordering", () => {
+  const f = fixture();
+  const [first, second, third] = f.originals;
+  f.defer(first, "https://example.com/restored");
+  f.menu(first);
+  f.reorder([third, first, second]);
+  f.execute("tab-duplicate");
+  assert.deepEqual(f.order(), ["C", "A", "N1", "B"]);
+  assert.deepEqual(f.opened, ["https://example.com/restored"]);
 });
 
 test("a captured source uses its current visual position after tab reordering", () => {
@@ -88,12 +122,18 @@ test("a captured source uses its current visual position after tab reordering", 
   assert.deepEqual(f.order(), ["C", "A", "N1", "B"]);
 });
 
-test("closing the source invalidates its pending New tab action", () => {
-  const f = fixture(); f.menu(f.originals[0]); f.remove(f.originals[0]); f.execute();
-  assert.deepEqual(f.order(), ["B", "C"]);
-  assert.equal(f.selected(), "C");
-  assert.deepEqual(f.focus, []);
-  assert.deepEqual(f.saved, []);
+test("closing the source invalidates pending New tab and Duplicate tab actions", () => {
+  for (const command of ["tab-new", "tab-duplicate"]) {
+    const f = fixture();
+    f.menu(f.originals[0]);
+    f.remove(f.originals[0]);
+    f.execute(command);
+    assert.deepEqual(f.order(), ["B", "C"]);
+    assert.equal(f.selected(), "C");
+    assert.deepEqual(f.focus, []);
+    assert.deepEqual(f.saved, []);
+    assert.deepEqual(f.opened, []);
+  }
 });
 
 test("untargeted new-tab commands keep appending at the end", () => {

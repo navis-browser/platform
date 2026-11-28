@@ -133,6 +133,10 @@ When selected text is a complete web address, the context menu offers “Open in
 
 New tab in a tab's context menu inserts and selects the new tab immediately to the right of that tab, including an inactive tab, and focuses the omnibox. It uses the current visual order after tab reordering; a closed source tab invalidates the action. Ctrl+T and the new-tab button continue appending at the end of the strip.
 
+Duplicate tab opens the targeted tab's current or pending URL immediately to its right and selects the copy. It uses the same visual-order placement as the context-menu New tab action.
+
+Searching selected text opens and selects a result tab immediately to the right of the tab that owned the context menu. An extension search with a new-tab disposition opens immediately to the right of the active tab. Submitting a search in the omnibox navigates the current tab.
+
 ## Design-system implementation
 
 The desktop implementation remains privileged XHTML, CSS and JavaScript above the public Core contract. It does not adopt Chromium Views, Aura, Skia or Chromium browser services as dependencies.

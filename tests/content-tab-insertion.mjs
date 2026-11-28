@@ -33,3 +33,54 @@ test("external or unknown source retains ordinary append behavior",()=>{
  const f=fixture(); f.delegate.onSessionCreated({session:{id:"N"},activate:true,openerSessionId:null});
  assert.deepEqual(f.order(),["A","B","C","N"]);
 });
+
+const menuStart = source.indexOf("  const showProductTextContextMenu =");
+const menuEnd = source.indexOf("  runtime.setDownloadDelegate(", menuStart);
+
+function textMenuFixture() {
+  const record = { session: { id: "A", state: { navigationId: 1 } } };
+  const records = new Map([["A", record]]);
+  const searchCalls = [];
+  let menu;
+  const host = {
+    activeRecord: record,
+    records,
+    Node: { ELEMENT_NODE: 1 },
+    document: { getSelection: () => ({ isCollapsed: false, toString: () => "sample text" }) },
+    runtime: {
+      selectedTextURL: () => null,
+      defaultSearchProvider: "fixture",
+      searchProviders: [{ id: "fixture", name: "Fixture" }],
+      searchSelectedText: (...args) => searchCalls.push(args),
+    },
+    openGeckoContextMenu: value => { menu = value; },
+    t: key => key,
+  };
+  const openMenu = vm.runInNewContext(source.slice(menuStart, menuEnd) + "\nshowProductTextContextMenu;", host);
+  assert.equal(openMenu({
+    composedPath: () => [{ nodeType: 1, matches: () => true }],
+    preventDefault() {},
+    stopPropagation() {},
+  }), true);
+  assert.ok(menu.items.some(item => item.id === "search-selection"));
+  return { host, record, records, searchCalls, search: () => menu.onSelect("search-selection") };
+}
+
+test("product text search opens beside the Session that owned the menu", () => {
+  const f = textMenuFixture();
+  f.host.activeRecord = { session: { id: "B" } };
+  f.search();
+  assert.deepEqual(f.searchCalls, [[f.record.session, "sample text", "fixture"]]);
+});
+
+test("product text search ignores closed or navigated menu sources", () => {
+  const closed = textMenuFixture();
+  closed.records.delete("A");
+  closed.search();
+  assert.deepEqual(closed.searchCalls, []);
+
+  const navigated = textMenuFixture();
+  navigated.record.session.state.navigationId++;
+  navigated.search();
+  assert.deepEqual(navigated.searchCalls, []);
+});
