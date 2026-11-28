@@ -15,7 +15,7 @@ const late = source.slice(lateStart, source.indexOf('  window.addEventListener(\
 assert.ok(early.includes("runtime.activateSession(initialSession)"));
 assert.ok(late.includes("adoptSession(initialSession)"));
 
-function fixture({pending = false, urls = [], restored = [], privateMode = false, fail = false} = {}) {
+function fixture({pending = false, urls = [], restored = [], privateMode = false, openedByPlatform = false, fail = false} = {}) {
   const views = [], records = [], events = [], listeners = new Map();
   let resolve, reject;
   const ready = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -52,7 +52,7 @@ function fixture({pending = false, urls = [], restored = [], privateMode = false
     ${late}
     return {initialContentWindow, restoringSessions};
   })()`, {
-    runtime, window, privateMode, viewPanels, DEFAULT_URI: "navis://newtab",
+    runtime, window, privateMode, openedByPlatform, viewPanels, DEFAULT_URI: "navis://newtab",
     createView() { const view = {}; views.push(view); viewPanels.set(view, {hidden: true}); return view; },
     adoptSession(value) { assert.equal(value, session); events.push("present-native"); },
     createSession(url, options) { const record = {url, options, session: {}}; records.push(record); return record; },
@@ -84,22 +84,24 @@ for (const options of [
   {restored: [{url: "https://a.invalid"}, {url: "https://b.invalid", selected: true}]},
   {urls: ["https://explicit.invalid/"], restored: [{url: "ignored"}]},
   {privateMode: true, restored: [{url: "private-must-not-restore"}]},
+  {openedByPlatform: true, restored: [{url: "additional-window-must-not-restore"}]},
 ]) {
   const f = fixture(options);
   assert.deepEqual(f.events, ["adopt"]);
   assert.equal(f.records.length, 0, "Ordinary navigation waits for readiness");
   f.resolve();
   const result = await f.result;
-  const expected = options.urls || (!options.privateMode && options.restored?.map(row => row.url)) || ["navis://newtab"];
+  const usesSavedSession = !options.privateMode && !options.openedByPlatform;
+  const expected = options.urls || (usesSavedSession && options.restored?.map(row => row.url)) || ["navis://newtab"];
   assert.deepEqual(f.records.map(row => row.url), expected);
   assert.equal(f.views.length, expected.length);
   for (let i = 0; i < expected.length; ++i) assert.equal(f.records[i].options.view, f.views[i]);
-  const restored = !options.urls?.length && !options.privateMode && Boolean(options.restored?.length);
+  const restored = !options.urls?.length && usesSavedSession && Boolean(options.restored?.length);
   assert.ok(f.records.every(record => record.options.defer === restored));
   assert.equal(f.events.includes("queue"), restored);
   const selected = restored ? options.restored.findIndex(row => row.selected) : 0;
   assert.ok(f.events.some(event => Array.isArray(event) && event[0] === "select" && event[1] === Math.max(0, selected)));
-  if (options.privateMode) assert.ok(!f.events.includes("restore"));
+  if (!usesSavedSession) assert.ok(!f.events.includes("restore"));
   assert.equal(result.initialContentWindow, false);
   assert.equal(result.restoringSessions, false);
 }

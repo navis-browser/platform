@@ -370,7 +370,7 @@ async function initialize() {
     reason: t("passwords.reauthenticationReason"),
     caption: t("app.name"),
   });
-  const privateMode = runtime.getWindowState(window).private;
+  const { private: privateMode, openedByPlatform } = runtime.getWindowState(window);
   document.documentElement.toggleAttribute("data-private", privateMode);
   if (privateMode) {
     document.documentElement.dataset.theme = "private";
@@ -630,7 +630,7 @@ async function initialize() {
     const sessions = orderedSessionRecords()
       .map((record) => record.session)
       .filter((session) => !session.state.closed);
-    if (privateMode || initialContentWindow || !sessions.length) {
+    if (privateMode || openedByPlatform || initialContentWindow || !sessions.length) {
       return Promise.resolve(false);
     }
     const selectedSession = sessions.includes(activeRecord?.session)
@@ -640,7 +640,7 @@ async function initialize() {
   };
 
   const persistSessionState = ({ immediate = false } = {}) => {
-    if (closingWindow || privateMode || initialContentWindow || restoringSessions || !records.size || !activeRecord) {
+    if (closingWindow || privateMode || openedByPlatform || initialContentWindow || restoringSessions || !records.size || !activeRecord) {
       return;
     }
     clearTimeout(sessionPersistenceTimer);
@@ -4393,14 +4393,15 @@ async function initialize() {
     setAppMenuOpen(appMenu.hidden);
   });
   profileToggle.addEventListener("click", () => setProfileMenuOpen(profileMenu.hidden));
-  newPrivateWindow.addEventListener("click", () => {
+  const openBrowserWindow = (privateMode) => {
     setAppMenuOpen(false);
     runtime.openPlatformWindow({
       ownerWindow: window,
       uri: document.documentURI,
-      privateMode: true,
+      privateMode,
     });
-  });
+  };
+  newPrivateWindow.addEventListener("click", () => openBrowserWindow(true));
   const loadProductPage = (uri) => {
     if (closingWindow) return;
     closeCompetingTransientSurfaces(null, "management-page-opened");
@@ -4636,6 +4637,12 @@ async function initialize() {
   };
   // XUL keys remain active while focus is inside a remote content process.
   // The ordinary chrome-window keydown listener cannot observe that case.
+  document.getElementById("navis-reload-command").addEventListener("command", () => {
+    activeRecord?.session.reload();
+  });
+  document.getElementById("navis-reload-bypass-cache-command").addEventListener("command", () => {
+    activeRecord?.session.reload({ bypassCache: true });
+  });
   for (const { element, toolId } of developerToolsShortcutBindings) {
     element.addEventListener("command", (event) => {
       event.preventDefault();
@@ -4650,48 +4657,66 @@ async function initialize() {
     event.preventDefault();
     void reopenClosedTab();
   });
-  // This is the single keyboard-routing table for chrome and Session actions.
+  const focusAddressForShortcut = () => {
+    address.focus();
+    address.select();
+  };
+  const cycleTab = (direction) => {
+    const ordered = orderedSessionRecords();
+    const current = ordered.indexOf(activeRecord);
+    const target = (current + direction + ordered.length) % ordered.length;
+    selectSession(ordered[target], { focusContent: true });
+  };
+  const toggleBrowserFullscreen = () => {
+    if (activeRecord?.session.state.fullscreen) return;
+    const enteringFullscreen = !window.fullScreen;
+    if (enteringFullscreen) {
+      setSiteInfoOpen(false);
+      setDownloadsOpen(false);
+      setExtensionsMenuOpen(false);
+      setLibraryOpen(false);
+      setAppMenuOpen(false);
+      setProfileMenuOpen(false);
+    }
+    window.fullScreen = enteringFullscreen;
+  };
+  const browserCommands = {
+    "open-window": () => openBrowserWindow(false),
+    "open-private-window": () => openBrowserWindow(true),
+    "close-window": () => window.close(),
+    "close-tab": () => closeSession(activeRecord),
+    "next-tab": () => cycleTab(1),
+    "previous-tab": () => cycleTab(-1),
+    "focus-address": focusAddressForShortcut,
+    back: () => activeRecord?.session.goBack(),
+    forward: () => activeRecord?.session.goForward(),
+    fullscreen: toggleBrowserFullscreen,
+    history: () => loadProductPage("navis://history/"),
+    downloads: () => loadProductPage("navis://downloads/"),
+    bookmarks: () => loadProductPage("navis://bookmarks/"),
+    bookmark: beginCurrentBookmark,
+    "bookmark-bar": () => {
+      const current = runtime.appearanceSettings.bookmarkBar;
+      const next = current === "always" ? "newtab" : current === "newtab" ? "never" : "always";
+      runtime.setAppearanceSetting("bookmarkBar", next);
+    },
+    "zoom-in": () => activeRecord?.session.zoomPage("in"),
+    "zoom-out": () => activeRecord?.session.zoomPage("out"),
+    "zoom-reset": () => activeRecord?.session.zoomPage("reset"),
+  };
+  for (const [name, handler] of Object.entries(browserCommands)) {
+    document.getElementById(`navis-${name}-command`).addEventListener("command", handler);
+  }
+  for (let index = 1; index <= 9; ++index) {
+    document.getElementById(`navis-select-tab-${index}-key`).addEventListener("command", () => {
+      const ordered = orderedSessionRecords();
+      selectSession(index === 9 ? ordered.at(-1) : ordered[index - 1]);
+    });
+  }
+
+  // Escape dismisses the currently open chrome surface or stops the active load.
   // eslint-disable-next-line complexity
   window.addEventListener("keydown", (event) => {
-    if (
-      event.key === "F11" &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey
-    ) {
-      event.preventDefault();
-      if (activeRecord?.session.state.fullscreen) {
-        return;
-      }
-      const enteringFullscreen = !window.fullScreen;
-      if (enteringFullscreen) {
-        setSiteInfoOpen(false);
-        setDownloadsOpen(false);
-        setExtensionsMenuOpen(false);
-        setLibraryOpen(false);
-        setAppMenuOpen(false);
-        setProfileMenuOpen(false);
-      }
-      window.fullScreen = enteringFullscreen;
-      return;
-    }
-    if (event.key === "F6") {
-      event.preventDefault();
-      address.focus();
-      address.select();
-      return;
-    }
-    if (event.altKey && !event.ctrlKey && !event.metaKey) {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        activeRecord?.session.goBack();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        activeRecord?.session.goForward();
-      }
-      return;
-    }
     if (event.key === "Escape") {
       // Native dialog cancellation owns Escape while editing a profile; do not
       // also dismiss a sidebar or stop the background page's load.
@@ -4747,55 +4772,6 @@ async function initialize() {
       if (activeRecord && hasVisibleLoading(activeRecord.session.state)) {
         activeRecord.session.stop();
         return;
-      }
-    }
-    if (!(event.ctrlKey || event.metaKey)) {
-      return;
-    }
-    const key = event.key.toLowerCase();
-    if (key === "n" && event.shiftKey) {
-      event.preventDefault();
-      runtime.openPlatformWindow({
-        ownerWindow: window,
-        uri: document.documentURI,
-        privateMode: true,
-      });
-    } else if (key === "b" && event.shiftKey) {
-      event.preventDefault();
-      const current = runtime.appearanceSettings.bookmarkBar;
-      const next = current === "always" ? "newtab" : current === "newtab" ? "never" : "always";
-      runtime.setAppearanceSetting("bookmarkBar", next);
-    } else if (key === "h" && !event.shiftKey) {
-      event.preventDefault();
-      loadProductPage("navis://history/");
-    } else if (key === "o" && event.shiftKey) {
-      event.preventDefault();
-      loadProductPage("navis://bookmarks/");
-    } else if (key === "tab") {
-      event.preventDefault();
-      const orderedRecords = orderedSessionRecords();
-      const currentIndex = orderedRecords.indexOf(activeRecord);
-      const offset = event.shiftKey ? -1 : 1;
-      const targetIndex =
-        (currentIndex + offset + orderedRecords.length) % orderedRecords.length;
-      selectSession(orderedRecords[targetIndex], { focusContent: true });
-    } else if (key === "l") {
-      event.preventDefault();
-      address.focus();
-      address.select();
-    } else if (key === "w") {
-      event.preventDefault();
-      closeSession(activeRecord);
-    } else if (key === "r") {
-      event.preventDefault();
-      activeRecord?.session.reload();
-    } else if (/^[1-9]$/.test(key)) {
-      const orderedRecords = orderedSessionRecords();
-      const record =
-        key === "9" ? orderedRecords.at(-1) : orderedRecords[Number(key) - 1];
-      if (record) {
-        event.preventDefault();
-        selectSession(record);
       }
     }
   });
@@ -4856,7 +4832,7 @@ async function initialize() {
     restoringSessions = false;
   } else {
     const commandLineUris = runtime.getStartupURIs({ window, fallbackURI: null });
-    const restoredState = privateMode ? [] : await runtime.loadSessionState();
+    const restoredState = privateMode || openedByPlatform ? [] : await runtime.loadSessionState();
     let startupEntries;
     if (commandLineUris.length) {
       startupEntries = commandLineUris.map((url, index) => ({
@@ -4910,7 +4886,7 @@ async function initialize() {
       }
       bookmarkBarResizeObserver.disconnect();
       runtime.removeAppearanceDelegate(appearanceDelegate);
-      if (!privateMode && !initialContentWindow && records.size && activeRecord) {
+      if (!privateMode && !openedByPlatform && !initialContentWindow && records.size && activeRecord) {
         saveCurrentSessionState().catch(console.error);
       }
       runtime.close();

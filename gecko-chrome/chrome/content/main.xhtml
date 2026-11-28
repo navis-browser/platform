@@ -34,9 +34,73 @@
     <script type="module" src="chrome://navis/content/bootstrap.mjs"></script>
   </head>
   <body>
+    <xul:commandset>
+      <xul:command id="navis-reload-command" />
+      <xul:command id="navis-reload-bypass-cache-command" />
+      <xul:command id="navis-open-window-command" />
+      <xul:command id="navis-open-private-window-command" />
+      <xul:command id="navis-close-window-command" />
+      <xul:command id="navis-close-tab-command" />
+      <xul:command id="navis-next-tab-command" />
+      <xul:command id="navis-previous-tab-command" />
+      <xul:command id="navis-focus-address-command" />
+      <xul:command id="navis-back-command" />
+      <xul:command id="navis-forward-command" />
+      <xul:command id="navis-fullscreen-command" />
+      <xul:command id="navis-history-command" />
+      <xul:command id="navis-downloads-command" />
+      <xul:command id="navis-bookmarks-command" />
+      <xul:command id="navis-bookmark-command" />
+      <xul:command id="navis-bookmark-bar-command" />
+      <xul:command id="navis-zoom-in-command" />
+      <xul:command id="navis-zoom-out-command" />
+      <xul:command id="navis-zoom-reset-command" />
+    </xul:commandset>
     <xul:keyset id="navis-keyset">
       <xul:key id="navis-new-tab-key" key="T" modifiers="accel" />
       <xul:key id="navis-reopen-tab-key" key="T" modifiers="accel,shift" />
+      <xul:key key="N" modifiers="accel" command="navis-open-window-command" />
+      <xul:key key="N" modifiers="accel,shift" command="navis-open-private-window-command" />
+      <xul:key key="W" modifiers="accel,shift" command="navis-close-window-command" />
+      <xul:key key="W" modifiers="accel" command="navis-close-tab-command" />
+      <xul:key keycode="VK_TAB" modifiers="accel" event="keydown" reserved="true" command="navis-next-tab-command" />
+      <xul:key keycode="VK_TAB" modifiers="accel,shift" event="keydown" reserved="true" command="navis-previous-tab-command" />
+      <xul:key keycode="VK_PAGE_DOWN" modifiers="accel" command="navis-next-tab-command" />
+      <xul:key keycode="VK_PAGE_UP" modifiers="accel" command="navis-previous-tab-command" />
+      <xul:key id="navis-select-tab-1-key" key="1" modifiers="accel" />
+      <xul:key id="navis-select-tab-2-key" key="2" modifiers="accel" />
+      <xul:key id="navis-select-tab-3-key" key="3" modifiers="accel" />
+      <xul:key id="navis-select-tab-4-key" key="4" modifiers="accel" />
+      <xul:key id="navis-select-tab-5-key" key="5" modifiers="accel" />
+      <xul:key id="navis-select-tab-6-key" key="6" modifiers="accel" />
+      <xul:key id="navis-select-tab-7-key" key="7" modifiers="accel" />
+      <xul:key id="navis-select-tab-8-key" key="8" modifiers="accel" />
+      <xul:key id="navis-select-tab-9-key" key="9" modifiers="accel" />
+      <xul:key key="L" modifiers="accel" command="navis-focus-address-command" />
+      <xul:key key="D" modifiers="alt" command="navis-focus-address-command" />
+      <xul:key keycode="VK_F6" event="keydown" reserved="true" command="navis-focus-address-command" />
+      <xul:key keycode="VK_LEFT" modifiers="alt" command="navis-back-command" />
+      <xul:key keycode="VK_RIGHT" modifiers="alt" command="navis-forward-command" />
+      <xul:key keycode="VK_F11" command="navis-fullscreen-command" />
+      <xul:key key="H" modifiers="accel" command="navis-history-command" />
+      <xul:key key="J" modifiers="accel" command="navis-downloads-command" />
+      <xul:key key="O" modifiers="accel,shift" command="navis-bookmarks-command" />
+      <xul:key key="D" modifiers="accel" command="navis-bookmark-command" />
+      <xul:key key="B" modifiers="accel,shift" command="navis-bookmark-bar-command" />
+      <xul:key key="=" modifiers="accel" command="navis-zoom-in-command" />
+      <xul:key key="+" modifiers="accel" command="navis-zoom-in-command" />
+      <xul:key key="+" modifiers="accel,shift" command="navis-zoom-in-command" />
+      <xul:key keycode="VK_ADD" modifiers="accel" command="navis-zoom-in-command" />
+      <xul:key key="-" modifiers="accel" command="navis-zoom-out-command" />
+      <xul:key key="_" modifiers="accel,shift" command="navis-zoom-out-command" />
+      <xul:key keycode="VK_SUBTRACT" modifiers="accel" command="navis-zoom-out-command" />
+      <xul:key key="0" modifiers="accel" command="navis-zoom-reset-command" />
+      <xul:key keycode="VK_NUMPAD0" modifiers="accel" command="navis-zoom-reset-command" />
+      <xul:key keycode="VK_F5" command="navis-reload-command" />
+      <xul:key key="R" modifiers="accel" command="navis-reload-command" />
+      <xul:key keycode="VK_F5" modifiers="accel" command="navis-reload-bypass-cache-command" />
+      <xul:key keycode="VK_F5" modifiers="shift" command="navis-reload-bypass-cache-command" />
+      <xul:key key="R" modifiers="accel,shift" command="navis-reload-bypass-cache-command" />
       <xul:key id="navis-print-key" key="P" modifiers="accel" />
       <xul:key id="navis-find-key" key="F" modifiers="accel" />
       <xul:key id="navis-find-next-key" key="G" modifiers="accel" />

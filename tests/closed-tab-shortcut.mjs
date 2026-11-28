@@ -20,7 +20,7 @@ test("new and reopen tab use distinct native key bindings, including remote-cont
     assert.ok(key[0].includes(`modifiers="${modifiers}"`));
   }
   const handlers = new Map(), calls = [];
-  vm.runInNewContext(section('  document.getElementById("navis-new-tab-key")', "  // This is the single keyboard-routing table"), {
+  vm.runInNewContext(section('  document.getElementById("navis-new-tab-key")', "  const focusAddressForShortcut ="), {
     document: { getElementById: id => ({ addEventListener(name, handler) {
       assert.equal(name, "command"); handlers.set(id, handler);
     } }) },

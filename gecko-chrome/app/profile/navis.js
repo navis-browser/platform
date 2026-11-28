@@ -5,6 +5,7 @@
 pref("toolkit.defaultChromeURI", "chrome://navis/content/main.xhtml");
 pref("toolkit.defaultChromeFeatures", "chrome,dialog=no,all");
 pref("toolkit.singletonWindowType", "navis:browser");
+pref("browser.zoom.full", true);
 
 // Keep Gecko's remote-content and Fission boundaries mandatory. Advanced
 // users may choose how ordinary websites are allocated through the bounded

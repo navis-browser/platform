@@ -16,7 +16,7 @@ const closure = slice("  const selectSession =", "  const showTabContextMenu =")
 const unload = source.slice(source.lastIndexOf('  window.addEventListener(\n    "unload",'), source.indexOf("\n}\n\nconst start ="));
 assert.ok(unload.includes("runtime.close()"));
 
-function fixture({ privateMode = false, initialContentWindow = false } = {}) {
+function fixture({ privateMode = false, initialContentWindow = false, openedByPlatform = false } = {}) {
   const listeners = [];
   const records = new Map();
   const order = ["third", "first", "second"].map((name, index) => ({
@@ -59,7 +59,7 @@ function fixture({ privateMode = false, initialContentWindow = false } = {}) {
   };
   context = vm.createContext({
     findInPage: { sync() {}, forget() {}, select() {} }, pageTranslation: { sync() {}, forget() {}, select() {} }, records, activeRecord: order[1], closingWindow: false,
-    privateMode, initialContentWindow, restoringSessions: false,
+    privateMode, initialContentWindow, openedByPlatform, restoringSessions: false,
     sessionPersistenceTimer: null, clearSiteDataTimer: null, clearPasswordsTimer: null,
     fullscreenHintTimer: null, tabWheelResetTimer: null, downloadsRenderFrame: 0, downloadsSeenFrame: 0,
     extensionActionRenderFrame: 0, appearanceDelegate: {}, tabHoverRecord: null,
@@ -140,7 +140,7 @@ function fixture({ privateMode = false, initialContentWindow = false } = {}) {
   f.unload();
   assert.equal(f.saved().length, 2, "Window teardown must preserve the remaining tabs");
 }
-for (const options of [{ privateMode: true }, { initialContentWindow: true }]) {
+for (const options of [{ privateMode: true }, { initialContentWindow: true }, { openedByPlatform: true }]) {
   const f = fixture(options);
   const prior = f.saved();
   f.persist();
