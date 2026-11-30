@@ -287,33 +287,38 @@ html[data-l10n-ready="false"] body {
   white-space: nowrap;
 }
 
+.tab-audio,
+.close-session {
+  width: 24px;
+  height: 24px;
+  padding: var(--navis-space-2);
+}
+
 .tab-audio {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: var(--navis-size-icon-small);
-  height: var(--navis-size-icon-small);
+  margin-inline: calc(-1 * var(--navis-space-2)) calc(-1 * var(--navis-space-1));
   color: var(--navis-color-text-secondary);
-  place-items: center;
 }
 
 .tab-audio[hidden] {
   display: none;
 }
 
-.tab-audio .navis-icon {
-  width: 100%;
-  height: 100%;
+/* Leave room for the tab controls when the title has fully contracted. */
+.session-tab:has(> .tab-audio:not([hidden])) {
+  min-width: 68px;
+}
+
+.session-tab[aria-selected="true"]:has(> .tab-audio:not([hidden])) {
+  min-width: 98px;
 }
 
 .close-session {
   z-index: 2;
   display: none;
-  width: 24px;
-  height: 24px;
   margin-inline-end: -2px;
-  padding: 4px;
 }
 
+.tab-audio .navis-icon,
 .close-session .navis-icon {
   width: var(--navis-size-icon-small);
   height: var(--navis-size-icon-small);
@@ -332,6 +337,13 @@ html[data-l10n-ready="false"] body {
   .session-tab:not([aria-selected="true"]):is(:hover, :focus-within)
     .close-session {
     display: inline-grid;
+  }
+
+  /* Keep the audio button in place by reserving the close button's space. */
+  .session-tab:not([aria-selected="true"], :hover, :focus-within)
+    .tab-audio:not([hidden]) + .close-session {
+    display: inline-grid;
+    visibility: hidden;
   }
 }
 

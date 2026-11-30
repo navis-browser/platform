@@ -1957,9 +1957,12 @@ async function initialize() {
     record.tab.classList.toggle("is-crashed", state.crashed);
     record.tab.classList.toggle("has-prompt", Boolean(state.prompt));
     record.tab.classList.toggle("is-sharing", sharing);
-    record.audioIndicator.hidden = !state.audio.audible && !state.audio.muted;
-    setIcon(record.audioIndicator, state.audio.muted ? "volumeOff" : "volumeOn");
-    record.audioIndicator.setAttribute("aria-label", t(state.audio.muted ? "tabs.muted" : "tabs.audible"));
+    const { audible, muted } = state.audio;
+    const audioAction = t(muted ? "menu.unmuteTab" : "menu.muteTab");
+    record.audioIndicator.hidden = !audible && !muted;
+    setIcon(record.audioIndicator, muted ? "volumeOff" : "volumeOn");
+    record.audioIndicator.title = audioAction;
+    record.audioIndicator.setAttribute("aria-label", audioAction);
     let icon = "globe";
     let indicatorTitle = "";
     if (sharing) {
@@ -2001,7 +2004,7 @@ async function initialize() {
       title,
       hasVisibleLoading(state) ? t("tabs.loading") : "",
       state.crashed ? t("tabs.crashed") : "",
-      state.audio.muted ? t("tabs.muted") : state.audio.audible ? t("tabs.audible") : "",
+      muted ? t("tabs.muted") : audible ? t("tabs.audible") : "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -3336,10 +3339,13 @@ async function initialize() {
     });
     closeButton.draggable = false;
 
-    const audioIndicator = document.createElement("span");
-    audioIndicator.className = "tab-audio";
+    const audioIndicator = createIconButton(document, {
+      className: "tab-audio",
+      icon: "volumeOn",
+      label: t("menu.muteTab"),
+    });
+    audioIndicator.draggable = false;
     audioIndicator.hidden = true;
-    audioIndicator.setAttribute("role", "img");
     tab.append(indicator, title, audioIndicator, closeButton);
     tab.addEventListener("pointerenter", () => {
       if (!draggedTabRecord) {
@@ -3348,7 +3354,11 @@ async function initialize() {
     });
     tab.addEventListener("pointerleave", hideTabHoverCard);
     tab.addEventListener("dragstart", (event) => {
-      if (records.size < 2 || closeButton.contains(event.target)) {
+      if (
+        records.size < 2 ||
+        audioIndicator.contains(event.target) ||
+        closeButton.contains(event.target)
+      ) {
         event.preventDefault();
         return;
       }
@@ -3378,6 +3388,9 @@ async function initialize() {
       showTabContextMenu(record, event);
     });
     tab.addEventListener("keydown", (event) => {
+      if (event.target !== tab) {
+        return;
+      }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         selectSession(record, { focusContent: true });
@@ -3404,6 +3417,21 @@ async function initialize() {
         selectSession(target);
         target.tab.focus();
       }
+    });
+    audioIndicator.addEventListener("mousedown", (event) => {
+      // Preserve focus and stop the draggable tab from claiming the gesture.
+      if (event.button === 0) {
+        event.preventDefault();
+      }
+    });
+    audioIndicator.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const { session } = record;
+      const { audio, closed } = session.state;
+      if (closingWindow || runtime.closed || records.get(session.id) !== record || closed) {
+        return;
+      }
+      session.setAudioMuted(!audio.muted);
     });
     closeButton.addEventListener("click", (event) => {
       event.stopPropagation();

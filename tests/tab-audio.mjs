@@ -25,7 +25,67 @@ for (const muted of [false, true]) {
   records.delete(2); opened.onSelect(command); assert.equal(calls.length, 1, "Reject stale tab menu");
 }
 const render = section("  const renderSessionTab =", "  const renderSessionCount =");
-function element() { return {classList: {toggle() {}}, attrs: {}, dataset: {}, setAttribute(k,v) {this.attrs[k]=v;}, removeAttribute(k) {delete this.attrs[k];}}; }
+function element(localName) {
+  return {
+    localName,
+    classList: { toggle() {} },
+    attrs: {},
+    dataset: {},
+    listeners: {},
+    append() {},
+    setAttribute(name, value) { this.attrs[name] = value; },
+    removeAttribute(name) { delete this.attrs[name]; },
+    addEventListener(type, listener) { this.listeners[type] = listener; },
+  };
+}
+
+const build = section("  const buildSessionTab =", "  function adoptSession(");
+const changes = [];
+const state = { audio: { audible: true, muted: false }, closed: false };
+const record = {
+  panel: { id: "audio-fixture" },
+  session: {
+    id: 2,
+    state,
+    setAudioMuted(muted) {
+      changes.push(muted);
+      state.audio = { audible: !muted, muted };
+    },
+  },
+};
+const records = new Map([[record.session.id, record]]);
+const buildTab = vm.runInNewContext(`${build}\nbuildSessionTab;`, {
+  document: { createElement: element },
+  createIconButton: () => element("button"),
+  setIcon() {},
+  t: key => key,
+  sessionTabs: element("div"),
+  records,
+  closingWindow: false,
+  runtime: { closed: false },
+  hideTabHoverCard() {},
+  finishTabDrag() {},
+  selectSession() { assert.fail("The audio button must leave tab selection alone"); },
+});
+buildTab(record);
+const button = record.audioIndicator;
+assert.equal(button.localName, "button", "The audio indicator must be a native button");
+for (const key of ["Enter", " "]) {
+  record.tab.listeners.keydown({ key, target: button, preventDefault() {
+    assert.fail("Tab navigation must allow the audio button's native keyboard activation");
+  } });
+}
+for (const muted of [true, false]) {
+  let stopped = false;
+  button.listeners.click({ stopPropagation() { stopped = true; } });
+  assert.equal(stopped, true, "The click must not bubble to tab selection");
+  assert.equal(state.audio.muted, muted);
+}
+records.delete(record.session.id);
+state.closed = true;
+button.listeners.click({ stopPropagation() {} });
+assert.deepEqual(changes, [true, false], "A closed tab rejects the pending click");
+
 for (const audio of [{audible: false, muted: false}, {audible: true, muted: false}, {audible: false, muted: true}]) {
   const record = {session: {state: {audio, title: "Fixture"}}, media: {}, title: {}, tab: element(),
     indicator: {}, favicon: element(), indicatorHost: element(), audioIndicator: element()};
@@ -34,6 +94,9 @@ for (const audio of [{audible: false, muted: false}, {audible: true, muted: fals
   draw(record);
   assert.equal(record.audioIndicator.hidden, !audio.audible && !audio.muted);
   assert.equal(record.audioIndicator.icon, audio.muted ? "volumeOff" : "volumeOn");
+  const action = audio.muted ? "menu.unmuteTab" : "menu.muteTab";
+  assert.equal(record.audioIndicator.attrs["aria-label"], action);
+  assert.equal(record.audioIndicator.title, action);
   if (audio.audible || audio.muted) assert.match(record.tab.attrs["aria-label"], /tabs\.(audible|muted)/);
 }
-console.log("PASS tab audio UI: current mute command, background target/stale menu, audible/muted visibility and accessible labels");
+console.log("PASS tab audio UI: click and menu actions, background target, visibility, and accessible labels");
