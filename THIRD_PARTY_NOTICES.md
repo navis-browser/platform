@@ -4,13 +4,13 @@ The Android translation glyph in `android/src/main/res/drawable/ic_translate.xml
 
 Navis-owned source is MPL-2.0 unless otherwise marked; see LICENSE. Upstream files retain their own notices. Repository publication includes the following unmodified third-party archives; their licenses are not replaced by MPL.
 
-## uBlock Origin 1.74.0
+## uBlock Origin 1.77.4
 
 GPL-3.0-or-later. The signed source XPI and its exact source commit/download/hash are in `gecko-chrome/builtin/ublock-origin/{SOURCE.md,metadata.json}`. Desktop distributes the original XPI; Android extracts its unchanged entries into APK assets. The XPI includes `LICENSE.txt` and notices for its embedded libraries, fonts and filter data; preserve those in either form. Do not modify or re-sign the archive while claiming the original signature/hash.
 
-Corresponding source, build scripts and subdependency references: https://github.com/gorhill/uBlock/tree/6dd2d95e50d134a477a4e183343c0b26e9147123
+Corresponding source, build scripts and subdependency references: https://github.com/gorhill/uBlock/tree/107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa
 
-Source archive (follow the repository's build/subdependency instructions): https://github.com/gorhill/uBlock/archive/6dd2d95e50d134a477a4e183343c0b26e9147123.tar.gz
+Source archive (follow the repository's build/subdependency instructions): https://github.com/gorhill/uBlock/archive/107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa.tar.gz
 
 Anyone publishing this XPI must retain equivalent source access alongside the binary. Recheck the upstream links or mirror complete corresponding source if they become unavailable; a signed AMO download is not itself a source offer.
 

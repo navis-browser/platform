@@ -32,7 +32,7 @@ import org.navis.browser.engine.extensions.OwnedExtensionPackage
 
 /** Immutable product identity; it is intentionally duplicated in the generated asset registry. */
 internal const val UBLOCK_ID = "uBlock0@raymondhill.net"
-internal const val UBLOCK_VERSION = "1.74.0"
+internal const val UBLOCK_VERSION = "1.77.4"
 internal const val UBLOCK_RESOURCE_URI =
     "resource://android/assets/web_extensions/ublock-origin/"
 private const val INSTALL_BUSY_ID = "__local_extension_install__"

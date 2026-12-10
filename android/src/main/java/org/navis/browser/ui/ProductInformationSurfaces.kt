@@ -269,7 +269,7 @@ internal fun CreditsSurface(runtime: AndroidWindowRuntime, onBack: () -> Unit, o
             onNavigate("https://www.mozilla.org/MPL/2.0/")
         }
         SettingsAction("uBlock Origin", "Copyright Raymond Hill and contributors · GPL-3.0-or-later") {
-            onNavigate("https://github.com/gorhill/uBlock/tree/6dd2d95e50d134a477a4e183343c0b26e9147123")
+            onNavigate("https://github.com/gorhill/uBlock/tree/107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa")
         }
         Text(stringResource(R.string.credits_licenses), style = MaterialTheme.typography.titleLarge)
         if (licenses == null && !failed) CircularProgressIndicator()
