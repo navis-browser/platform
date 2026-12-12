@@ -103,6 +103,22 @@ function fixture({ privateMode = false, initialContentWindow = false, openedByPl
 }
 {
   const f = fixture();
+  const target = f.order[2], events = [];
+  f.context.runtime.activateSession = session => {
+    assert.equal(session, target.session);
+    events.push("native");
+  };
+  f.context.restoreQueue.activate = session => {
+    assert.equal(session, target.session);
+    assert.equal(f.context.activeRecord, target);
+    assert.equal(target.panel.hidden, false);
+    events.push("restore");
+  };
+  f.context.actions.selectSession(target);
+  assert.deepEqual(events, ["native", "restore"], "The foreground View must be active before a restored request");
+}
+{
+  const f = fixture();
   f.persist(); const expected = f.saved();
   f.unload({ location: "about:blank toolbox frame" });
   assert.equal(f.closed, false, "A DevTools child-document unload cannot close the browser Runtime");

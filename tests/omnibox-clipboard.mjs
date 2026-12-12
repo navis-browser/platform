@@ -7,7 +7,8 @@ import { OmniboxEditState } from "../gecko-chrome/chrome/content/omnibox-edit-st
 // Run the actual Platform handlers with explicit input/clipboard host peers.
 // Native clipboard ownership and editor behavior require packaged replay.
 const source = readFileSync(new URL("../gecko-chrome/chrome/content/main.mjs", import.meta.url), "utf8");
-const handlers = source.slice(source.indexOf("  const copyAddressSelection ="), source.indexOf('  address.addEventListener("input",'));
+const handlers = source.slice(source.indexOf("  const sessionAddress ="), source.indexOf("  const renderActiveSession =")) +
+  source.slice(source.indexOf("  const copyAddressSelection ="), source.indexOf('  address.addEventListener("input",'));
 const canonical = "https://example.test/%E4%B8%AD?q=%E6%96%87";
 const display = "https://example.test/中?q=文";
 const edit = new OmniboxEditState();
@@ -36,6 +37,10 @@ function copy(type = "copy") {
 edit.beginEditing();
 assert.equal(copy(), true);
 assert.equal(writes.pop(), canonical);
+record.session.state = {url: "about:blank", pendingURL: canonical};
+assert.equal(copy(), true);
+assert.equal(writes.pop(), canonical, "A selected deferred tab displays and copies the saved address");
+record.session.state = {url: canonical, pendingURL: null};
 runtime.cleanLinksEnabled = true;
 assert.equal(copy(), true);
 assert.equal(writes.pop(), canonical);

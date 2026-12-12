@@ -705,6 +705,7 @@ async function initialize() {
   runtime.setSessionDelegateFactory((session) => ({
     content: {
       onStateChanged: () => updateSessionPresentation(session),
+      onFirstContentfulPaint: ({ navigationId }) => restoreQueue.painted(session, navigationId),
       onLinkHovered: ({ url }) => {
         if (!closingWindow && records.get(session.id) === activeRecord) renderLinkStatus(url);
       },
@@ -2872,6 +2873,10 @@ async function initialize() {
     closeSiteInfo.focus();
   };
 
+  // The selected host can still contain its initial blank document while
+  // waiting for the first restore task. Keep the intended address visible.
+  const sessionAddress = state => state?.pendingURL ?? state?.url;
+
   const renderActiveSession = () => {
     renderBookmarkBarVisibility();
     if (!activeRecord) {
@@ -2905,7 +2910,7 @@ async function initialize() {
       hideFullscreenHint();
     }
     if (!addressEditState.preservesInput) {
-      address.value = runtime.formatAddressForDisplay(state.url);
+      address.value = runtime.formatAddressForDisplay(sessionAddress(state));
       setOmniboxValidity(address);
     }
     back.disabled = state.crashed || !state.canGoBack;
@@ -2986,7 +2991,6 @@ async function initialize() {
     if (!record) {
       return;
     }
-    restoreQueue.activate(record.session);
     if (record !== activeRecord) {
       renderLinkStatus();
       closeCompetingTransientSurfaces(null, "session-changed");
@@ -3005,6 +3009,7 @@ async function initialize() {
       renderActiveSession();
       persistSessionState({ immediate: true });
     }
+    restoreQueue.activate(record.session);
     if (focusContent) {
       record.session.view?.focus();
     }
@@ -4255,7 +4260,7 @@ async function initialize() {
       cancelExtensionOmnibox();
       addressEditState.reset();
       if (activeRecord) {
-        address.value = runtime.formatAddressForDisplay(activeRecord.session.state.url);
+        address.value = runtime.formatAddressForDisplay(sessionAddress(activeRecord.session.state));
         setOmniboxValidity(address);
       }
       address.blur();
@@ -4289,7 +4294,7 @@ async function initialize() {
     const selectsWholeAddress =
       address.selectionStart === 0 &&
       address.selectionEnd === address.value.length;
-    const originalURL = activeRecord?.session.state.url;
+    const originalURL = sessionAddress(activeRecord?.session.state);
     const unmodifiedURL = originalURL &&
       !addressEditState.modified && !addressEditState.rejected &&
       address.value === runtime.formatAddressForDisplay(originalURL);
@@ -4880,14 +4885,13 @@ async function initialize() {
     }));
     if (!commandLineUris.length && restoredState.length) {
       restoreQueue.enqueue(startupRecords.map(({ record }) => record.session));
-      for (const { record } of startupRecords) renderSessionTab(record);
     }
-    restoringSessions = false;
     selectSession(
       startupRecords.find(({ entry }) => entry.selected)?.record ??
         startupRecords[0].record,
       { focusContent: true },
     );
+    restoringSessions = false;
     persistSessionState({ immediate: true });
   }
   window.addEventListener(
