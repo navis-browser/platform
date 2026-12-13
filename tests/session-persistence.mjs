@@ -116,6 +116,25 @@ function fixture({ privateMode = false, initialContentWindow = false, openedByPl
   };
   f.context.actions.selectSession(target);
   assert.deepEqual(events, ["native", "restore"], "The foreground View must be active before a restored request");
+  for (const record of f.order) {
+    assert.equal(record.panel.hidden, record !== target);
+    assert.equal(record.tab.tabIndex, record === target ? 0 : -1);
+  }
+}
+{
+  // A display:none ancestor prevents a restored remote browser from receiving
+  // its first location and load events, leaving favicon validation at about:blank.
+  const css = await readFile(new URL("../gecko-chrome/chrome/content/main.css", import.meta.url), "utf8");
+  const panel = ".desktop-engine-session-panel[hidden]";
+  const declarations = selector => [...css.matchAll(/([^{}]+)\{([^{}]+)\}/gu)]
+    .filter(([, selectors]) => selectors.split(",").some(item => item.trim().endsWith(selector)))
+    .map(([, , body]) => body).join("\n");
+  for (const selector of [panel, panel + " .desktop-engine-view[hidden]"]) {
+    const rules = declarations(selector);
+    assert.match(rules, /display:\s*(?:flex|block|grid)\s*!important/u, `${selector} must override the global hidden rule`);
+    assert.match(rules, /visibility:\s*hidden/u, `${selector} must stay invisible`);
+  }
+  assert.match(declarations(panel), /position:\s*absolute/u, "Background panels must not resize the foreground tab");
 }
 {
   const f = fixture();

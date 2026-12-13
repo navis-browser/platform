@@ -1045,8 +1045,17 @@ html[data-browser-fullscreen] #session-host {
   flex: 1 1 auto;
 }
 
+/* Gecko needs a frame to report the first navigation of a restored tab.
+ * Keep background browsers laid out without showing or activating them. */
+.desktop-engine-session-panel[hidden],
+.desktop-engine-session-panel[hidden] .desktop-engine-view[hidden] {
+  display: flex !important;
+  visibility: hidden;
+}
+
 .desktop-engine-session-panel[hidden] {
-  display: none;
+  position: absolute;
+  inset: 0;
 }
 
 .desktop-engine-browser-container {
